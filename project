@@ -1,0 +1,62 @@
+
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Git Checkout') {
+            steps {
+                git branch: 'main',
+                url: 'https://github.com/vedant0012joy/student-app-k8s.git'
+            }
+        }
+
+        stage('Build Backend Image') {
+            steps {
+                sh '''
+                docker build -t backend-app:latest ./backend
+                '''
+            }
+        }
+
+        stage('Run Backend Container') {
+            steps {
+                sh '''
+                docker stop backend-container || true
+                docker rm backend-container || true
+
+                docker run -d \
+                --name backend-container \
+                -p 8081:8081 \
+                backend-app:latest
+                '''
+            }
+        }
+    
+        stage('Build Frontend Image') {
+            steps {
+                echo 'Building Frontend Docker Image'
+        
+                sh '''
+                docker build -t frontend-app:latest ./frontend
+                '''
+            }
+        }
+        
+        stage('Run Frontend Container') {
+            steps {
+                echo 'Starting Frontend Container'
+        
+                sh '''
+                docker stop frontend-container || true
+                docker rm frontend-container || true
+        
+                docker run -d \
+                --name frontend-container \
+                -P \
+                frontend-app:latest
+                '''
+            }
+        }
+    }
+}
